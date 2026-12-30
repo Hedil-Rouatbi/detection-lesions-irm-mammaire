@@ -1,10 +1,4 @@
-"""Application interactive (partie F) — détection des lésions sur IRM mammaire.
 
-Lancement depuis la racine du projet :
-    streamlit run app/app.py
-
-Charge un modèle DÉJÀ entraîné (models/final_model.* par défaut), sans réentraînement.
-"""
 import io
 import json
 import sys
@@ -95,7 +89,7 @@ compare = st.sidebar.checkbox("Comparer tous les modèles sur l'image")
 st.sidebar.markdown("---")
 st.sidebar.markdown("**Liens du projet**")
 st.sidebar.markdown(
-    "- [Code source (GitHub)](https://github.com/TON_NOM/projet4-detection-irm)\n"
+    "- [Code source (GitHub)](https://github.com/Hedil-Rouatbi/detection-lesions-irm-mammaire)\n"
     "- [Rapport technique](https://claude.ai/artifact/UEntbNFPuLCQWsWP7qfoix)\n"
     "- [Documentation Ultralytics YOLO](https://docs.ultralytics.com/)\n"
     "- [Faster R-CNN (Ren et al., 2015)](https://arxiv.org/abs/1506.01497)"
