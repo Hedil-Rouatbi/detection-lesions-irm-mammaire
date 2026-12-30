@@ -1,0 +1,25 @@
+# Données médicales confidentielles : JAMAIS sur GitHub
+data/*
+!data/LISEZMOI.md
+*.dcm
+*.nii
+*.nii.gz
+# Résultats volumineux / générés
+results/runs/
+results/figures/
+mlflow.db
+mlruns/
+mlartifacts/
+models/*.pt
+models/*.pth
+*.zip
+# Outils
+__pycache__/
+.ipynb_checkpoints/
+.streamlit_gt.txt
+yolo11*.pt
+yolo26*.pt
+.DS_Store
+*.db
+models/v1_avant_correction/
+.streamlit_gt.txt

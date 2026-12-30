@@ -1,0 +1,129 @@
+# =====================================================================
+#  Configuration centrale du projet — Sujet 3 : Détection des lésions
+#  mammaires sur IRM par Deep Learning.
+#  Tous les notebooks lisent ce fichier : modifiez les chemins ICI
+#  uniquement. Les chemins relatifs partent de la racine du projet.
+# =====================================================================
+
+groupe: "Groupe_XX_ACR5"          # à remplacer par votre numéro de groupe
+
+paths:
+  raw_images: data/raw/ACR5                   # images attribuées (dossier ACR5 placé dans data/raw/)
+  cvat_yolo_export: data/cvat_export/yolo     # export CVAT « Ultralytics YOLO Detection » (.zip ou dossier dézippé)
+  cvat_native_export: data/cvat_export/native # export natif CVAT (« CVAT for images 1.1 »), pour reprendre les annotations
+  gt_root: data/Groupe_XX_ACR5                # base annotée finale (livrable obligatoire)
+  split_root: data/dataset_split              # train / val / test séparés par patient
+  results: results                            # figures, métriques, registre des expériences
+  models: models                              # poids des modèles retenus
+
+classes: [lesion]                 # une seule classe « lesion » (identifiant 0)
+
+patient:
+  # Identifiant patient extrait du nom de fichier (premier groupe capturé).
+  # Ex. "P012_slice04.png" -> "P012". Adapter au nommage réel du lot.
+  regex: '^(ACR\d+_\d+)_'
+  # Alternative : fichier CSV à deux colonnes (image,patient_id). Prioritaire si renseigné.
+  mapping_csv: null
+
+split:
+  train: 0.70
+  val: 0.15
+  test: 0.15
+  seed: 42
+
+seed: 42
+
+tracking:
+  mlflow: true
+  tracking_uri: "sqlite:///mlflow.db"
+  experiment: "Sujet3_Detection_IRM"
+
+evaluation:
+  conf_threshold: 0.25            # seuil de confiance du point de fonctionnement
+  iou_match: 0.50                 # IoU minimal pour qu'une prédiction soit un vrai positif
+  nms_iou: 0.50                   # IoU de suppression des doublons (NMS)
+  max_det: 100
+
+# ---------------- Approche 1 : YOLO (baseline) ----------------
+yolo_baseline:
+  run_name: A1_yolo11s_baseline
+  model: yolo11s.pt               # YOLO11 small préentraîné COCO
+  imgsz: 640
+  epochs: 100
+  batch: 16
+  patience: 25
+  optimizer: auto
+  lr0: 0.01
+  cos_lr: false
+  # augmentations Ultralytics par défaut (référence)
+  augment: {}
+
+# ---------------- Approche 2 : Faster R-CNN ----------------
+frcnn_baseline:
+  run_name: A2_fasterrcnn_r50fpnv2
+  arch: resnet50_fpn_v2           # ou mobilenet_v3_large_fpn (plus léger)
+  pretrained: true                # poids COCO torchvision
+  trainable_backbone_layers: 3
+  min_size: 640
+  max_size: 640
+  epochs: 40
+  batch: 4
+  lr: 0.005
+  momentum: 0.9
+  weight_decay: 0.0005
+  patience: 10
+  augment:
+    hflip: 0.5
+    affine_p: 0.5
+    scale: [0.9, 1.1]
+    translate: 0.05
+    rotate: 10
+    brightness_contrast_p: 0.5
+
+# ---------------- Approche 3 : amélioration de YOLO ----------------
+# Deux expériences pour isoler l'effet de chaque changement (ablation).
+yolo_improved:
+  - run_name: A3a_yolo11s_aug_irm
+    description: "Augmentation adaptée aux IRM en niveaux de gris"
+    model: yolo11s.pt
+    imgsz: 640
+    epochs: 150
+    batch: 16
+    patience: 35
+    optimizer: auto
+    lr0: 0.01
+    cos_lr: true
+    augment:
+      hsv_h: 0.0          # pas de teinte : images en niveaux de gris
+      hsv_s: 0.0          # pas de saturation
+      hsv_v: 0.3          # variations d'intensité (contraste IRM)
+      degrees: 10.0       # petites rotations
+      translate: 0.1
+      scale: 0.3
+      fliplr: 0.5         # symétrie gauche/droite plausible anatomiquement
+      flipud: 0.0         # pas de retournement haut/bas (non anatomique)
+      mosaic: 0.5
+      mixup: 0.0
+      close_mosaic: 20
+  - run_name: A3b_yolo11s_aug_irm_960
+    description: "Augmentation adaptée + résolution 960 (petites lésions)"
+    model: yolo11s.pt
+    imgsz: 960
+    epochs: 150
+    batch: 8
+    patience: 35
+    optimizer: auto
+    lr0: 0.01
+    cos_lr: true
+    augment:
+      hsv_h: 0.0
+      hsv_s: 0.0
+      hsv_v: 0.3
+      degrees: 10.0
+      translate: 0.1
+      scale: 0.3
+      fliplr: 0.5
+      flipud: 0.0
+      mosaic: 0.5
+      mixup: 0.0
+      close_mosaic: 20
